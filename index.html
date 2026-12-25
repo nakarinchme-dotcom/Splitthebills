@@ -1,67 +1,528 @@
-<!-- ... existing code ... -->
-                    <!-- Group Settlement Box (Minimized Transfers + Confirmation) -->
-                    <div class="lg:col-span-7 bg-gradient-to-br from-sky-700 to-slate-900 text-white rounded-2xl p-5 shadow-lg shadow-slate-300/60 flex flex-col justify-between relative overflow-hidden">
-                        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/5 pointer-events-none"></div>
-                        <div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <div class="flex items-center gap-2 text-sky-200 text-xs font-semibold uppercase tracking-wide">
-                                    <span>💸</span> สรุปเคลียร์ยอด (GROUP SETTLEMENT)
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="inline-flex bg-white/10 p-0.5 rounded-full text-[11px]">
-                                        <button type="button" id="settlement-filter-pending" onclick="setSettlementFilter('pending')"
-                                            class="px-2.5 py-0.5 rounded-full font-semibold bg-white text-sky-900">
-                                            ยังไม่เคลียร์
-                                        </button>
-                                        <button type="button" id="settlement-filter-settled" onclick="setSettlementFilter('settled')"
-                                            class="px-2.5 py-0.5 rounded-full font-medium text-sky-100 hover:bg-white/10">
-                                            เคลียร์แล้ว
-                                        </button>
-                                    </div>
-                                    <span id="settlement-count-badge" class="text-[11px] bg-white/10 text-sky-100 px-2.5 py-0.5 rounded-full whitespace-nowrap">0 รายการโอน</span>
-                                </div>
-                            </div>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หารบิลกลุ่ม & ทริป (Group Bill & Trip Splitter)</title>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-16">
 
-                            <div id="trip-settlement-status-banner" class="mb-3 px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-300/30 text-amber-100 text-xs flex items-center justify-between gap-2">
-                                <span id="trip-settlement-status-text">สถานะ: ยอดจะค้างอยู่จนกว่าจะกดยืนยันว่า "จ่ายแล้ว"</span>
-                                <span id="trip-settled-total-pill" class="font-semibold text-emerald-200 whitespace-nowrap">สรุปแล้ว 0.00 ฿</span>
-                            </div>
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-slate-800 flex items-center justify-center text-white shadow-md shadow-sky-200 flex-shrink-0">
+                    <!-- Group Users Icon -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">หารบิลกลุ่ม & ทริป</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 truncate">Group Bill & Trip Splitter</p>
+                </div>
+            </div>
 
-                            <div id="trip-settlement-list" class="space-y-2"></div>
-                        </div>
-                        <p class="text-[11px] text-slate-300/80 mt-4 pt-3 border-t border-white/10">
-                            * ระบบคำนวณแบบ Greedy Matching เพื่อลดจำนวนรอบการโอนเงินให้น้อยที่สุด และคงยอดค้างจนกว่าจะกดยืนยันว่าจ่ายแล้ว
-                        </p>
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <!-- Sync Status Badge -->
+                <button type="button" id="sync-status-badge" onclick="openSheetsModal()"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70"
+                    title="คลิกเพื่อดูหรือตั้งค่า Google Sheets">
+                    <span id="sync-status-icon" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="sync-status-text" class="hidden sm:inline">ยังไม่เชื่อมต่อ</span>
+                </button>
+
+                <!-- Refresh / Sync Button -->
+                <button type="button" id="btn-sync-now" onclick="syncFromSheets(false)"
+                    class="p-2 rounded-xl text-slate-600 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 transition-colors"
+                    title="รีเฟรช / ซิงก์ข้อมูลจาก Google Sheets">
+                    <svg id="sync-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                </button>
+
+                <!-- Settings Button -->
+                <button type="button" onclick="openSheetsModal()"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200/80 hover:bg-sky-100 transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    </svg>
+                    <span class="hidden md:inline">ตั้งค่า Sheets</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 mt-5 space-y-5">
+
+        <!-- Members Management Bar -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                        </svg>
                     </div>
-                </section>
-
-                <!-- Settlement History / Confirmed Payments -->
-                <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-base font-semibold text-slate-800">ประวัติการเคลียร์ยอด (Confirmed Payments)</h3>
-                            <span id="settlement-history-count" class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">0</span>
-                        </div>
-                        <span class="text-xs text-slate-400">สามารถกดย้อนกลับการยืนยันได้หากกดผิด</span>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800">รายชื่อสมาชิกในกลุ่ม</h2>
+                        <p class="text-[11px] text-slate-500">เพิ่มหรือลบสมาชิกได้อิสระ (เก็บในเครื่องอัตโนมัติ)</p>
                     </div>
-                    <div id="settlement-history-list" class="space-y-2"></div>
-                    <div id="settlement-history-empty" class="hidden py-6 text-center text-xs text-slate-400">
-                        ยังไม่มีรายการที่ยืนยันการจ่ายเงินในทริปนี้
-                    </div>
-                </section>
+                </div>
+                <button type="button" onclick="openClearModal()"
+                    class="px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition-colors">
+                    ล้างข้อมูลตัวอย่าง
+                </button>
+            </div>
 
-                <!-- Add Trip Expense Form & List -->
-<!-- ... existing code ... -->
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs text-slate-600 space-y-1.5">
-                    <p class="font-semibold text-slate-700">โครงสร้าง Google Sheets (3 แท็บ):</p>
-                    <ul class="list-disc list-inside space-y-1 text-slate-500">
-                        <li>แท็บ <code class="bg-white px-1 py-0.5 rounded border text-sky-700">DailyFood</code>: <code class="bg-white px-1 py-0.5 rounded border text-slate-700">id | date | payer | note | amount</code></li>
-                        <li>แท็บ <code class="bg-white px-1 py-0.5 rounded border text-sky-700">Trips</code>: <code class="bg-white px-1 py-0.5 rounded border text-slate-700">id | tripName | date | payer | item | amount | splitType | participants</code></li>
-                        <li>แท็บ <code class="bg-white px-1 py-0.5 rounded border text-sky-700">Settlements</code>: <code class="bg-white px-1 py-0.5 rounded border text-slate-700">id | tripName | from | to | amount | confirmedAt | status</code></li>
-                    </ul>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div id="members-chip-list" class="flex flex-wrap items-center gap-2"></div>
+                <form id="add-member-form" class="flex items-center gap-2 w-full sm:w-auto">
+                    <input type="text" id="new-member-input" placeholder="ชื่อสมาชิกใหม่..." maxlength="24"
+                        class="flex-1 sm:w-44 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                    <button type="submit"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 transition-colors whitespace-nowrap shadow-sm shadow-sky-200">
+                        + เพิ่มคน
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Main Navigation Tabs -->
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-2 gap-1.5">
+            <button type="button" id="tab-btn-daily" onclick="switchTab('daily')"
+                class="py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-sky-600 text-white shadow-md shadow-sky-200">
+                <span>🍽️</span>
+                <span>ค่าอาหาร/กองกลางรายวัน</span>
+            </button>
+            <button type="button" id="tab-btn-trips" onclick="switchTab('trips')"
+                class="py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+                <span>✈️</span>
+                <span>ทริปร่วมกัน (Trips)</span>
+            </button>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: ค่าอาหาร/กองกลางรายวัน (DailyFood)                        -->
+        <!-- ============================================================== -->
+        <div id="tab-panel-daily" class="space-y-5">
+            <!-- Summary Header + Month Filter -->
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">สรุปค่าอาหาร / กองกลางรายเดือน</h2>
+                        <p class="text-xs text-slate-500">เปรียบเทียบยอดที่แต่ละคนออกให้กลุ่มในเดือนที่เลือก</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="daily-month-filter" class="text-xs font-medium text-slate-500">เลือกเดือน:</label>
+                        <input type="month" id="daily-month-filter" onchange="renderDailyTab()"
+                            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                    </div>
                 </div>
 
-                <!-- Shareable Setup Link -->
+                <!-- Grand Total + Per-Member Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div class="md:col-span-4 bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-5 flex flex-col justify-between">
+                        <span class="text-xs font-medium text-slate-300">ยอดรวมทั้งกลุ่ม (เดือนนี้)</span>
+                        <div class="flex items-baseline gap-1.5 mt-2">
+                            <span id="daily-grand-total" class="text-2xl sm:text-3xl font-bold tracking-tight">0.00</span>
+                            <span class="text-sm text-slate-400">บาท</span>
+                        </div>
+                        <p id="daily-avg-per-person" class="text-xs text-sky-300 mt-2">เฉลี่ยคนละ 0.00 บาท</p>
+                    </div>
+                    <div id="daily-member-cards" class="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- Form + Chart -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Daily Expense Form -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 h-fit">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="text-sky-600">+</span> บันทึกค่าอาหาร / กองกลาง
+                    </h3>
+                    <form id="daily-form" class="space-y-3.5">
+                        <div>
+                            <label for="daily-date" class="block text-xs font-medium text-slate-600 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+                            <input type="date" id="daily-date" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label for="daily-payer" class="block text-xs font-medium text-slate-600 mb-1">ผู้จ่าย <span class="text-rose-500">*</span></label>
+                            <select id="daily-payer" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 cursor-pointer">
+                            </select>
+                        </div>
+                        <div>
+                            <label for="daily-note" class="block text-xs font-medium text-slate-600 mb-1">รายการ / หมายเหตุ <span class="text-rose-500">*</span></label>
+                            <input type="text" id="daily-note" required placeholder="เช่น ข้าวเที่ยง, กาแฟ, ของใช้กองกลาง"
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label for="daily-amount" class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท) <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">฿</span>
+                                <input type="number" id="daily-amount" step="0.01" min="0.01" required placeholder="0.00"
+                                    class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                            </div>
+                        </div>
+                        <button type="submit"
+                            class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 active:scale-[0.99] transition-all shadow-md shadow-sky-200">
+                            บันทึกรายการรายวัน
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Comparison Bar Chart -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span>📊</span> กราฟเปรียบเทียบยอดจ่ายของแต่ละคน
+                        </h3>
+                        <span class="text-xs text-slate-400">เดือนที่เลือก</span>
+                    </div>
+                    <div class="relative flex-1 min-h-[240px] w-full">
+                        <canvas id="dailyComparisonChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily History List -->
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800">ประวัติรายการในเดือนที่เลือก</h3>
+                        <span id="daily-history-count" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="daily-payer-filter" class="text-xs text-slate-500">กรองผู้จ่าย:</label>
+                        <select id="daily-payer-filter" onchange="renderDailyTab()"
+                            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+                        </select>
+                    </div>
+                </div>
+                <div id="daily-list" class="space-y-2.5"></div>
+                <div id="daily-list-empty" class="hidden py-10 text-center">
+                    <p class="text-sm font-medium text-slate-600">ยังไม่มีรายการในเดือนนี้</p>
+                    <p class="text-xs text-slate-400 mt-1">ลองบันทึกรายการแรกจากฟอร์มด้านบนได้เลย</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: ทริปร่วมกัน (Trips)                                     -->
+        <!-- ============================================================== -->
+        <div id="tab-panel-trips" class="hidden space-y-5">
+
+            <!-- Trip Selector + Group Settlement Box -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Trip Picker & Total -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-4">
+                    <div>
+                        <label for="trip-selector" class="block text-xs font-medium text-slate-500 mb-1.5">เลือกทริปที่ต้องการดู / บันทึก</label>
+                        <div class="flex gap-2">
+                            <select id="trip-selector" onchange="onSelectTrip()"
+                                class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 cursor-pointer">
+                            </select>
+                            <button type="button" onclick="openNewTripModal()"
+                                class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-colors whitespace-nowrap">
+                                + ทริปใหม่
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-2.5">
+                        <span class="text-xs text-slate-500 font-medium">ยอดใช้จ่ายรวมทั้งทริป</span>
+                        <p id="trip-grand-total" class="text-2xl font-bold text-slate-900">0.00 ฿</p>
+                        <div id="trip-paid-breakdown" class="flex flex-wrap gap-1.5 pt-1"></div>
+                    </div>
+                </div>
+
+                <!-- Group Settlement Box (Greedy Matching + Confirmation) -->
+                <div class="lg:col-span-7 bg-gradient-to-br from-sky-700 via-sky-800 to-slate-900 text-white rounded-2xl p-5 shadow-lg shadow-slate-300/60 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/5 pointer-events-none"></div>
+                    <div class="relative z-10">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2 text-sky-200 text-xs font-semibold uppercase tracking-wide">
+                                <span>💸</span> สรุปเคลียร์ยอด (GROUP SETTLEMENT)
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="inline-flex bg-white/10 p-0.5 rounded-full text-[11px]">
+                                    <button type="button" id="settlement-filter-pending" onclick="setSettlementFilter('pending')"
+                                        class="px-2.5 py-1 rounded-full font-semibold bg-white text-sky-900 transition-colors">
+                                        ยังไม่เคลียร์
+                                    </button>
+                                    <button type="button" id="settlement-filter-settled" onclick="setSettlementFilter('settled')"
+                                        class="px-2.5 py-1 rounded-full font-medium text-sky-100 hover:bg-white/10 transition-colors">
+                                        เคลียร์แล้ว
+                                    </button>
+                                </div>
+                                <span id="settlement-count-badge" class="text-[11px] bg-white/10 text-sky-100 px-2.5 py-1 rounded-full whitespace-nowrap">0 รายการโอน</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-300/30 text-amber-100 text-xs flex flex-wrap items-center justify-between gap-2">
+                            <span id="trip-settlement-status-text">ยอดค้างจะแสดงอยู่จนกว่าจะกดยืนยันว่า "จ่ายแล้ว"</span>
+                            <span id="trip-settled-total-pill" class="font-semibold text-emerald-200 whitespace-nowrap">สรุปแล้ว 0.00 ฿</span>
+                        </div>
+
+                        <div id="trip-settlement-list" class="space-y-2"></div>
+                    </div>
+
+                    <p class="relative z-10 text-[11px] text-slate-300/80 mt-4 pt-3 border-t border-white/10">
+                        * คำนวณแบบ Greedy Matching เพื่อลดจำนวนรอบการโอนเงินให้น้อยที่สุด และคงยอดค้างจนกว่าจะกดยืนยันว่าจ่ายแล้ว
+                    </p>
+                </div>
+            </section>
+
+            <!-- Confirmed Payments History -->
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800">ประวัติการเคลียร์ยอด (Confirmed Payments)</h3>
+                        <span id="settlement-history-count" class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <span class="text-xs text-slate-400">หากกดผิดสามารถกด "ย้อนกลับ" ได้ทันที</span>
+                </div>
+                <div id="settlement-history-list" class="space-y-2"></div>
+                <div id="settlement-history-empty" class="hidden py-6 text-center text-xs text-slate-400">
+                    ยังไม่มีรายการที่กดยืนยันการจ่ายเงินในทริปนี้
+                </div>
+            </section>
+
+            <!-- Add Trip Expense Form & List -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 h-fit">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="text-sky-600">+</span> เพิ่มค่าใช้จ่ายในทริป
+                    </h3>
+                    <form id="trip-form" class="space-y-3.5">
+                        <div>
+                            <label for="trip-date" class="block text-xs font-medium text-slate-600 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+                            <input type="date" id="trip-date" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label for="trip-payer" class="block text-xs font-medium text-slate-600 mb-1">ใครเป็นคนจ่าย? <span class="text-rose-500">*</span></label>
+                            <select id="trip-payer" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 cursor-pointer">
+                            </select>
+                        </div>
+                        <div>
+                            <label for="trip-item" class="block text-xs font-medium text-slate-600 mb-1">รายการค่าใช้จ่าย <span class="text-rose-500">*</span></label>
+                            <input type="text" id="trip-item" required placeholder="เช่น ค่าที่พัก, ค่าน้ำมัน, ค่าซีฟู้ด"
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label for="trip-amount" class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท) <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">฿</span>
+                                <input type="number" id="trip-amount" step="0.01" min="0.01" required placeholder="0.00"
+                                    class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                            </div>
+                        </div>
+
+                        <!-- Split Type Toggle -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1.5">รูปแบบการหาร <span class="text-rose-500">*</span></label>
+                            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                                <button type="button" id="split-mode-equal" onclick="setSplitMode('equal')"
+                                    class="py-2 px-3 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition-all">
+                                    หารเท่ากัน (เลือกคนได้)
+                                </button>
+                                <button type="button" id="split-mode-single" onclick="setSplitMode('single')"
+                                    class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all">
+                                    จ่ายแทนคนเดียว
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Equal Participants Checkboxes -->
+                        <div id="participants-equal-box" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-600">เลือกผู้ร่วมหาร:</span>
+                                <button type="button" onclick="selectAllParticipants()" class="text-[11px] font-semibold text-sky-600 hover:underline">
+                                    เลือกทุกคน
+                                </button>
+                            </div>
+                            <div id="trip-participants-checkboxes" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- Single Beneficiary Select -->
+                        <div id="participants-single-box" class="hidden">
+                            <label for="trip-single-target" class="block text-xs font-medium text-slate-600 mb-1">จ่ายแทนใคร?</label>
+                            <select id="trip-single-target"
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer">
+                            </select>
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 active:scale-[0.99] transition-all shadow-md shadow-sky-200">
+                            บันทึกรายการในทริป
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Trip Expenses History -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-slate-800">รายการค่าใช้จ่ายในทริป</h3>
+                            <span id="trip-history-count" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">0</span>
+                        </div>
+                    </div>
+                    <div id="trip-list" class="space-y-2.5"></div>
+                    <div id="trip-list-empty" class="hidden py-12 text-center">
+                        <p class="text-sm font-medium text-slate-600">ยังไม่มีรายการค่าใช้จ่ายในทริปนี้</p>
+                        <p class="text-xs text-slate-400 mt-1">เพิ่มรายการแรกทางด้านซ้ายเพื่อเริ่มคำนวณยอดเคลียร์เงิน</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- New Trip Modal -->
+    <div id="new-trip-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-fade-in">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">สร้างทริปใหม่</h3>
+            <p class="text-xs text-slate-500 mb-4">ตั้งชื่อทริปเพื่อแยกบันทึกและคำนวณยอดเคลียร์เงิน</p>
+            <input type="text" id="new-trip-name-input" placeholder="เช่น ทริปเชียงใหม่, ทริปญี่ปุ่น"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 mb-4">
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeNewTripModal()"
+                    class="py-2.5 px-4 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    ยกเลิก
+                </button>
+                <button type="button" onclick="confirmCreateTrip()"
+                    class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+                    สร้างทริป
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear Sample Data Modal -->
+    <div id="clear-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-fade-in">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">ล้างข้อมูลตัวอย่างในเครื่อง?</h3>
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+                การดำเนินการนี้จะลบรายการค่าอาหาร รายการทริป และประวัติเคลียร์ยอดที่เก็บอยู่ในเบราว์เซอร์เครื่องนี้ (ไม่ลบข้อมูลใน Google Sheets)
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeClearModal()"
+                    class="py-2.5 px-4 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    ยกเลิก
+                </button>
+                <button type="button" onclick="confirmClearLocalData()"
+                    class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors">
+                    ยืนยันล้างข้อมูล
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Sheets Settings Modal -->
+    <div id="sheets-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-fade-in max-h-[92vh] overflow-y-auto custom-scrollbar">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">ตั้งค่าเชื่อม Google Sheets</h3>
+                        <p class="text-xs text-slate-500">ซิงก์ข้อมูลกลุ่มผ่าน Apps Script Web App (/exec)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSheetsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="sheets-api-url-input" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Google Apps Script Web App URL (/exec)
+                    </label>
+                    <input type="url" id="sheets-api-url-input"
+                        placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                </div>
+
+                <div>
+                    <label for="sheets-api-token-input" class="block text-xs font-medium text-slate-700 mb-1.5">
+                        Secret Token (รหัสลับ)
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="sheets-api-token-input"
+                            placeholder="ตั้งให้ตรงกับ API_TOKEN ใน Apps Script"
+                            class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500">
+                        <button type="button" onclick="toggleTokenVisibility()"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60"
+                            title="แสดง/ซ่อนรหัสลับ">
+                            <svg id="token-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <svg id="token-eye-slash-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Share Config Link -->
                 <div class="bg-sky-50/80 border border-sky-200/80 rounded-xl p-3.5 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-semibold text-sky-900">แชร์ลิงก์ตั้งค่าให้เพื่อนในกลุ่ม</span>
@@ -72,10 +533,48 @@
                     </div>
                     <input type="text" id="share-config-link-input" readonly
                         class="w-full px-2.5 py-1.5 bg-white border border-sky-200 rounded-lg text-[11px] text-slate-600 focus:outline-none">
+                    <p class="text-[11px] text-sky-800/80">เมื่อเพื่อนกดลิงก์นี้ ระบบจะนำเข้าค่า URL และ Token ให้อัตโนมัติ (กรุณาส่งเฉพาะในกลุ่มส่วนตัว)</p>
+                </div>
+
+                <!-- Google Sheets Tab Guide -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs text-slate-600 space-y-1.5">
+                    <p class="font-semibold text-slate-800">โครงสร้างแท็บ Google Sheets:</p>
+                    <ul class="space-y-1.5 text-[11px] text-slate-600">
+                        <li><code class="bg-white px-1.5 py-0.5 rounded border text-sky-700 font-semibold">DailyFood</code>: <code class="bg-white px-1.5 py-0.5 rounded border">id | date | payer | note | amount</code></li>
+                        <li><code class="bg-white px-1.5 py-0.5 rounded border text-sky-700 font-semibold">Trips</code>: <code class="bg-white px-1.5 py-0.5 rounded border">id | tripName | date | payer | item | amount | splitType | participants</code></li>
+                        <li><code class="bg-white px-1.5 py-0.5 rounded border text-sky-700 font-semibold">Settlements</code>: <code class="bg-white px-1.5 py-0.5 rounded border">id | tripName | from | to | amount | confirmedAt | status</code></li>
+                        <li><code class="bg-white px-1.5 py-0.5 rounded border text-sky-700 font-semibold">Members</code>: <code class="bg-white px-1.5 py-0.5 rounded border">name</code></li>
+                    </ul>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-2 pt-1">
-<!-- ... existing code ... -->
+                    <button type="button" onclick="saveSheetsSettings()"
+                        class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-sm shadow-sky-200">
+                        บันทึกและเชื่อมต่อ
+                    </button>
+                    <button type="button" onclick="disconnectSheets()"
+                        class="py-2.5 px-4 rounded-xl text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
+                        ยกเลิกเชื่อมต่อ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg animate-fade-in whitespace-nowrap">
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Main Application Script -->
+    <script>
+        // --- Storage Keys (isolated with group_app_ prefix) ---
+        const STORAGE_DATA_KEY = 'group_app_data_v1';
+        const STORAGE_URL_KEY = 'group_app_sheets_url_v1';
+        const STORAGE_TOKEN_KEY = 'group_app_sheets_token_v1';
+
         // --- App State ---
         let state = {
             members: ['เอ', 'บี', 'ซี'],
@@ -84,11 +583,90 @@
             settlements: []
         };
         let currentTripName = 'ทริปทะเลบางแสน';
-        let currentSplitMode = 'equal'; // 'equal' | 'single'
-        let settlementFilter = 'pending'; // 'pending' | 'settled'
+        let currentSplitMode = 'equal';
+        let settlementFilter = 'pending';
         let dailyChartInstance = null;
         let lastSyncTime = null;
-<!-- ... existing code ... -->
+
+        // --- Color Palette for Members ---
+        const MEMBER_COLORS = [
+            { hex: '#0284c7', soft: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
+            { hex: '#475569', soft: 'bg-slate-100 text-slate-700 border-slate-300', dot: 'bg-slate-600' },
+            { hex: '#0d9488', soft: 'bg-teal-50 text-teal-700 border-teal-200', dot: 'bg-teal-500' },
+            { hex: '#4f46e5', soft: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
+            { hex: '#d97706', soft: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+            { hex: '#e11d48', soft: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
+            { hex: '#7c3aed', soft: 'bg-violet-50 text-violet-700 border-violet-200', dot: 'bg-violet-500' },
+            { hex: '#059669', soft: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' }
+        ];
+
+        function getMemberColor(name) {
+            const idx = state.members.indexOf(name);
+            return MEMBER_COLORS[(idx >= 0 ? idx : 0) % MEMBER_COLORS.length];
+        }
+
+        // --- Utilities ---
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function getCurrentMonthISO() {
+            return getTodayISO().slice(0, 7);
+        }
+
+        function formatMoney(num) {
+            return Number(num || 0).toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatThaiDate(isoDate) {
+            if (!isoDate) return '';
+            const clean = String(isoDate).split('T')[0];
+            const parts = clean.split('-');
+            if (parts.length !== 3) return clean;
+            const [year, month, day] = parts;
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const mIdx = parseInt(month, 10) - 1;
+            const thaiYear = parseInt(year, 10) + 543;
+            return `${parseInt(day, 10)} ${months[mIdx] || month} ${thaiYear}`;
+        }
+
+        function formatConfirmedTime(isoStr) {
+            try {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return String(isoStr || '');
+                return d.toLocaleString('th-TH', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (_) {
+                return String(isoStr || '');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = String(text ?? '');
+            return div.innerHTML;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window._groupToastTimer);
+            window._groupToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
         // --- Persistence (localStorage) ---
         function loadData() {
             try {
@@ -120,13 +698,106 @@
                     saveData();
                 }
             } catch (err) {
-                console.error('Failed to load group app data:', err);
+                console.error('Load data error:', err);
             }
         }
-<!-- ... existing code ... -->
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Save data error:', err);
+            }
+        }
+
+        // --- Google Sheets Config & Sync ---
+        function getApiUrl() {
+            return (localStorage.getItem(STORAGE_URL_KEY) || '').trim();
+        }
+
+        function getApiToken() {
+            return (localStorage.getItem(STORAGE_TOKEN_KEY) || '').trim();
+        }
+
+        function isUnauthorizedResponse(json) {
+            if (!json || typeof json !== 'object') return false;
+            const errStr = String(json.error || json.message || '').toLowerCase();
+            return errStr.includes('unauthorized') || errStr.includes('token');
+        }
+
+        function updateSyncStatus(status, detail = '') {
+            const badge = document.getElementById('sync-status-badge');
+            const icon = document.getElementById('sync-status-icon');
+            const text = document.getElementById('sync-status-text');
+            const refreshIcon = document.getElementById('sync-refresh-icon');
+            refreshIcon.classList.remove('animate-spin');
+
+            if (status === 'offline') {
+                badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70';
+                icon.className = 'w-2 h-2 rounded-full bg-slate-400';
+                text.textContent = 'ยังไม่เชื่อมต่อ';
+            } else if (status === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer bg-amber-50 text-amber-700 border-amber-200';
+                icon.className = 'w-2.5 h-2.5 rounded-full border-2 border-amber-500 border-t-transparent animate-spin';
+                text.textContent = detail || 'กำลังซิงก์...';
+                refreshIcon.classList.add('animate-spin');
+            } else if (status === 'synced') {
+                badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+                icon.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.textContent = lastSyncTime ? `ซิงก์สำเร็จ ${lastSyncTime}` : 'ซิงก์สำเร็จ';
+            } else if (status === 'error') {
+                badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100';
+                icon.className = 'w-2 h-2 rounded-full bg-rose-500';
+                text.textContent = detail ? `ซิงก์ไม่สำเร็จ ${detail}` : 'ซิงก์ไม่สำเร็จ';
+            }
+        }
+
+        async function syncFromSheets(silent = false) {
+            const apiUrl = getApiUrl();
+            if (!apiUrl) {
+                updateSyncStatus('offline');
+                if (!silent) {
+                    openSheetsModal();
+                    showToast('กรุณากรอก Web App URL และ Token ก่อนซิงก์');
+                }
+                return false;
+            }
+
+            const apiToken = getApiToken();
+            const sep = apiUrl.includes('?') ? '&' : '?';
+            const reqUrl = apiToken ? `${apiUrl}${sep}token=${encodeURIComponent(apiToken)}` : apiUrl;
+
+            updateSyncStatus('syncing', 'กำลังดึงข้อมูล...');
+            try {
+                const res = await fetch(reqUrl, { method: 'GET' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+
+                if (json.ok === false) {
+                    const unauth = isUnauthorizedResponse(json);
+                    updateSyncStatus('error', unauth ? '(Token ผิด)' : '');
+                    showToast(unauth ? 'ซิงก์ไม่สำเร็จ: Secret Token ไม่ถูกต้อง' : `ซิงก์ไม่สำเร็จ: ${json.error || 'เกิดข้อผิดพลาด'}`);
+                    return false;
+                }
+
+                const memberSet = new Set(Array.isArray(json.members) ? json.members.map(m => String(m).trim()).filter(Boolean) : state.members);
+
+                if (Array.isArray(json.dailyFood)) {
+                    state.dailyFood = json.dailyFood.map(item => {
+                        if (item.payer) memberSet.add(String(item.payer).trim());
+                        return {
+                            id: String(item.id || ('gdf-' + Date.now() + Math.random().toString(36).slice(2, 6))),
+                            date: item.date ? String(item.date).split('T')[0] : getTodayISO(),
+                            payer: String(item.payer || state.members[0] || 'เอ'),
+                            note: String(item.note || ''),
+                            amount: parseFloat(item.amount) || 0
+                        };
+                    });
+                }
+
                 if (Array.isArray(json.trips)) {
                     state.trips = json.trips.map(item => {
-                        if (item.payer) memberSet.add(String(item.payer));
+                        if (item.payer) memberSet.add(String(item.payer).trim());
                         let participants = [];
                         if (Array.isArray(item.participants)) {
                             participants = item.participants.map(p => String(p).trim()).filter(Boolean);
@@ -161,24 +832,59 @@
                         }));
                 }
 
-                state.members = Array.from(memberSet);
-<!-- ... existing code ... -->
-        function openSheetsModal() {
-            document.getElementById('sheets-api-url-input').value = getApiUrl();
-            const tokenInput = document.getElementById('sheets-api-token-input');
-            tokenInput.value = getApiToken();
-            tokenInput.type = 'password';
-            document.getElementById('token-eye-icon').classList.remove('hidden');
-            document.getElementById('token-eye-slash-icon').classList.add('hidden');
-            updateShareConfigLinkInput();
-            const m = document.getElementById('sheets-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
+                if (memberSet.size > 0) state.members = Array.from(memberSet);
+                saveData();
+                renderAll();
+
+                lastSyncTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                updateSyncStatus('synced');
+                if (!silent) showToast('ซิงก์ข้อมูลจาก Google Sheets สำเร็จแล้ว');
+                return true;
+            } catch (err) {
+                console.error('Sync GET error:', err);
+                updateSyncStatus('error');
+                if (!silent) showToast('ซิงก์ไม่สำเร็จ ตรวจสอบ URL หรือสิทธิ์ Anyone');
+                return false;
+            }
         }
 
+        async function postToSheets(payload) {
+            const apiUrl = getApiUrl();
+            if (!apiUrl) return;
+            const apiToken = getApiToken();
+            const bodyPayload = apiToken ? { ...payload, token: apiToken } : payload;
+
+            updateSyncStatus('syncing', 'กำลังบันทึก...');
+            try {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(bodyPayload)
+                });
+                const text = await res.text();
+                let json = null;
+                try { json = JSON.parse(text); } catch (_) {}
+
+                if (json && json.ok === false) {
+                    const unauth = isUnauthorizedResponse(json);
+                    updateSyncStatus('error', unauth ? '(Token ผิด)' : '');
+                    showToast(unauth ? 'บันทึกไม่สำเร็จ: Secret Token ไม่ถูกต้อง' : `บันทึกไม่สำเร็จ: ${json.error || 'เกิดข้อผิดพลาด'}`);
+                    return;
+                }
+
+                lastSyncTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                updateSyncStatus('synced');
+            } catch (err) {
+                console.error('Sync POST error:', err);
+                updateSyncStatus('error');
+                showToast('บันทึกในเครื่องแล้ว แต่ส่งไป Google Sheets ไม่สำเร็จ');
+            }
+        }
+
+        // --- Share Config Link (supports query ?sheetsUrl=... and hash #...) ---
         function buildShareConfigLink() {
-            const url = getApiUrl();
-            const token = getApiToken();
+            const url = (document.getElementById('sheets-api-url-input')?.value || getApiUrl()).trim();
+            const token = (document.getElementById('sheets-api-token-input')?.value || getApiToken()).trim();
             const base = `${window.location.origin}${window.location.pathname}`;
             const params = new URLSearchParams();
             if (url) params.set('sheetsUrl', url);
@@ -201,41 +907,507 @@
             temp.select();
             try {
                 document.execCommand('copy');
-                showToast('คัดลอกลิงก์ตั้งค่าแล้ว (ระวังอย่าแชร์นอกกลุ่ม)');
+                showToast('คัดลอกลิงก์ตั้งค่าแล้ว');
             } catch (_) {
                 showToast('ไม่สามารถคัดลอกอัตโนมัติได้');
             }
             document.body.removeChild(temp);
         }
 
-        function applyConfigFromQueryParams() {
+        function applyConfigFromUrl() {
             try {
-                const params = new URLSearchParams(window.location.search);
-                const qUrl = (params.get('sheetsUrl') || '').trim();
-                const qToken = (params.get('sheetsToken') || '').trim();
-                if (qUrl) {
-                    localStorage.setItem(STORAGE_URL_KEY, qUrl);
-                    if (qToken) localStorage.setItem(STORAGE_TOKEN_KEY, qToken);
-                    showToast('นำเข้าการตั้งค่า Google Sheets จากลิงก์แล้ว');
+                const sources = [];
+                if (window.location.search) sources.push(new URLSearchParams(window.location.search));
+                if (window.location.hash && window.location.hash.length > 1) {
+                    const hashStr = window.location.hash.replace(/^#/, '');
+                    sources.push(new URLSearchParams(hashStr));
                 }
-            } catch (_) {}
+                let applied = false;
+                sources.forEach(params => {
+                    const qUrl = (params.get('sheetsUrl') || params.get('url') || '').trim();
+                    const qToken = (params.get('sheetsToken') || params.get('token') || '').trim();
+                    if (qUrl) {
+                        localStorage.setItem(STORAGE_URL_KEY, qUrl);
+                        applied = true;
+                    }
+                    if (qToken) {
+                        localStorage.setItem(STORAGE_TOKEN_KEY, qToken);
+                        applied = true;
+                    }
+                });
+                if (applied) showToast('นำเข้าการตั้งค่า Google Sheets จากลิงก์แล้ว');
+            } catch (err) {
+                console.error('URL config import error:', err);
+            }
         }
-<!-- ... existing code ... -->
+
+        // --- Modal Controls ---
+        function toggleTokenVisibility() {
+            const input = document.getElementById('sheets-api-token-input');
+            const eye = document.getElementById('token-eye-icon');
+            const slash = document.getElementById('token-eye-slash-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eye.classList.add('hidden');
+                slash.classList.remove('hidden');
+            } else {
+                input.type = 'password';
+                eye.classList.remove('hidden');
+                slash.classList.add('hidden');
+            }
+        }
+
+        function openSheetsModal() {
+            document.getElementById('sheets-api-url-input').value = getApiUrl();
+            const tokenInput = document.getElementById('sheets-api-token-input');
+            tokenInput.value = getApiToken();
+            tokenInput.type = 'password';
+            document.getElementById('token-eye-icon').classList.remove('hidden');
+            document.getElementById('token-eye-slash-icon').classList.add('hidden');
+            updateShareConfigLinkInput();
+            const m = document.getElementById('sheets-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeSheetsModal() {
+            const m = document.getElementById('sheets-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function saveSheetsSettings() {
+            const url = document.getElementById('sheets-api-url-input').value.trim();
+            const token = document.getElementById('sheets-api-token-input').value.trim();
+            if (!url) {
+                showToast('กรุณากรอก Web App URL (/exec)');
+                return;
+            }
+            localStorage.setItem(STORAGE_URL_KEY, url);
+            if (token) localStorage.setItem(STORAGE_TOKEN_KEY, token);
+            else localStorage.removeItem(STORAGE_TOKEN_KEY);
+            updateShareConfigLinkInput();
+            closeSheetsModal();
+            await syncFromSheets(false);
+        }
+
+        function disconnectSheets() {
+            localStorage.removeItem(STORAGE_URL_KEY);
+            localStorage.removeItem(STORAGE_TOKEN_KEY);
+            lastSyncTime = null;
+            updateSyncStatus('offline');
+            closeSheetsModal();
+            showToast('ยกเลิกการเชื่อมต่อ Google Sheets แล้ว');
+        }
+
+        function openNewTripModal() {
+            document.getElementById('new-trip-name-input').value = '';
+            const m = document.getElementById('new-trip-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            setTimeout(() => document.getElementById('new-trip-name-input').focus(), 50);
+        }
+
+        function closeNewTripModal() {
+            const m = document.getElementById('new-trip-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function confirmCreateTrip() {
+            const name = document.getElementById('new-trip-name-input').value.trim();
+            if (!name) {
+                showToast('กรุณากรอกชื่อทริป');
+                return;
+            }
+            currentTripName = name;
+            closeNewTripModal();
+            renderTripsTab();
+            showToast(`สลับไปยัง "${name}" แล้ว`);
+        }
+
+        function openClearModal() {
+            const m = document.getElementById('clear-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeClearModal() {
+            const m = document.getElementById('clear-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function confirmClearLocalData() {
+            state.dailyFood = [];
+            state.trips = [];
+            state.settlements = [];
+            saveData();
+            closeClearModal();
+            renderAll();
+            showToast('ล้างข้อมูลตัวอย่างในเครื่องเรียบร้อยแล้ว');
+        }
+
+        // --- Members Management ---
+        function renderMembersUI() {
+            const chipList = document.getElementById('members-chip-list');
+            chipList.innerHTML = state.members.map(name => {
+                const c = getMemberColor(name);
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${c.soft}">
+                        <span class="w-2 h-2 rounded-full ${c.dot}"></span>
+                        <span>${escapeHtml(name)}</span>
+                        <button type="button" onclick="removeMember('${escapeHtml(name)}')" class="ml-0.5 text-slate-400 hover:text-rose-600 font-bold leading-none" title="ลบสมาชิก">×</button>
+                    </span>
+                `;
+            }).join('');
+
+            const optionsHtml = state.members.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+            document.getElementById('daily-payer').innerHTML = optionsHtml;
+            document.getElementById('trip-payer').innerHTML = optionsHtml;
+            document.getElementById('trip-single-target').innerHTML = optionsHtml;
+
+            const prevFilter = document.getElementById('daily-payer-filter').value || 'all';
+            document.getElementById('daily-payer-filter').innerHTML = `<option value="all">ทุกคน</option>${optionsHtml}`;
+            if (prevFilter === 'all' || state.members.includes(prevFilter)) {
+                document.getElementById('daily-payer-filter').value = prevFilter;
+            }
+
+            const cbContainer = document.getElementById('trip-participants-checkboxes');
+            cbContainer.innerHTML = state.members.map(name => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer hover:border-sky-400">
+                    <input type="checkbox" name="trip-participant" value="${escapeHtml(name)}" checked class="rounded text-sky-600 focus:ring-sky-500">
+                    <span>${escapeHtml(name)}</span>
+                </label>
+            `).join('');
+        }
+
+        function handleAddMember(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-member-input');
+            const name = input.value.trim();
+            if (!name) return;
+            if (state.members.includes(name)) {
+                showToast(`มีชื่อ "${name}" อยู่ในกลุ่มแล้ว`);
+                return;
+            }
+            state.members.push(name);
+            input.value = '';
+            saveData();
+            renderAll();
+            if (getApiUrl()) {
+                postToSheets({ action: 'syncMembers', members: state.members });
+            }
+            showToast(`เพิ่มสมาชิก "${name}" แล้ว`);
+        }
+
+        function removeMember(name) {
+            if (state.members.length <= 1) {
+                showToast('ต้องมีสมาชิกอย่างน้อย 1 คน');
+                return;
+            }
+            state.members = state.members.filter(m => m !== name);
+            saveData();
+            renderAll();
+            if (getApiUrl()) {
+                postToSheets({ action: 'syncMembers', members: state.members });
+            }
+            showToast(`ลบสมาชิก "${name}" แล้ว`);
+        }
+
+        function selectAllParticipants() {
+            document.querySelectorAll('input[name="trip-participant"]').forEach(cb => {
+                cb.checked = true;
+            });
+        }
+
+        // --- Tab Switching ---
+        function switchTab(tab) {
+            const btnDaily = document.getElementById('tab-btn-daily');
+            const btnTrips = document.getElementById('tab-btn-trips');
+            const panelDaily = document.getElementById('tab-panel-daily');
+            const panelTrips = document.getElementById('tab-panel-trips');
+
+            if (tab === 'daily') {
+                btnDaily.className = 'py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-sky-600 text-white shadow-md shadow-sky-200';
+                btnTrips.className = 'py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
+                panelDaily.classList.remove('hidden');
+                panelTrips.classList.add('hidden');
+                renderDailyTab();
+            } else {
+                btnTrips.className = 'py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-sky-600 text-white shadow-md shadow-sky-200';
+                btnDaily.className = 'py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
+                panelTrips.classList.remove('hidden');
+                panelDaily.classList.add('hidden');
+                renderTripsTab();
+            }
+        }
+
+        // --- Tab 1: DailyFood ---
+        function handleAddDaily(e) {
+            e.preventDefault();
+            const date = document.getElementById('daily-date').value || getTodayISO();
+            const payer = document.getElementById('daily-payer').value;
+            const note = document.getElementById('daily-note').value.trim();
+            const amount = parseFloat(document.getElementById('daily-amount').value);
+
+            if (!payer || isNaN(amount) || amount <= 0) {
+                showToast('กรุณากรอกข้อมูลและจำนวนเงินให้ถูกต้อง');
+                return;
+            }
+
+            const item = {
+                id: 'gdf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                date,
+                payer,
+                note,
+                amount
+            };
+            state.dailyFood.unshift(item);
+            saveData();
+            document.getElementById('daily-month-filter').value = date.slice(0, 7);
+            document.getElementById('daily-note').value = '';
+            document.getElementById('daily-amount').value = '';
+            renderDailyTab();
+
+            if (getApiUrl()) {
+                postToSheets({ sheet: 'DailyFood', ...item });
+            }
+            showToast(`บันทึกรายการ (${payer} จ่าย ${formatMoney(amount)} ฿) แล้ว`);
+        }
+
+        function deleteDailyItem(id) {
+            state.dailyFood = state.dailyFood.filter(i => i.id !== id);
+            saveData();
+            renderDailyTab();
+            if (getApiUrl()) {
+                postToSheets({ sheet: 'DailyFood', action: 'delete', id });
+            }
+            showToast('ลบรายการรายวันแล้ว');
+        }
+
+        function renderDailyTab() {
+            const month = document.getElementById('daily-month-filter').value || getCurrentMonthISO();
+            const payerFilter = document.getElementById('daily-payer-filter').value || 'all';
+            const monthItems = state.dailyFood.filter(i => String(i.date).startsWith(month));
+
+            const grandTotal = monthItems.reduce((s, i) => s + Number(i.amount || 0), 0);
+            const avg = state.members.length > 0 ? grandTotal / state.members.length : 0;
+            document.getElementById('daily-grand-total').textContent = formatMoney(grandTotal);
+            document.getElementById('daily-avg-per-person').textContent = `เฉลี่ยคนละ ${formatMoney(avg)} บาท`;
+
+            const memberTotals = {};
+            state.members.forEach(m => { memberTotals[m] = 0; });
+            monthItems.forEach(i => {
+                memberTotals[i.payer] = (memberTotals[i.payer] || 0) + Number(i.amount || 0);
+            });
+
+            const cardsEl = document.getElementById('daily-member-cards');
+            cardsEl.innerHTML = Object.entries(memberTotals).map(([name, total]) => {
+                const c = getMemberColor(name);
+                return `
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex flex-col justify-between">
+                        <span class="inline-flex w-fit items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${c.soft}">
+                            <span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>${escapeHtml(name)}
+                        </span>
+                        <p class="text-lg font-bold text-slate-900 mt-2">${formatMoney(total)} <span class="text-xs font-normal text-slate-400">฿</span></p>
+                    </div>
+                `;
+            }).join('');
+
+            renderDailyChart(memberTotals);
+
+            const filtered = monthItems
+                .filter(i => payerFilter === 'all' || i.payer === payerFilter)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            document.getElementById('daily-history-count').textContent = filtered.length;
+            const listEl = document.getElementById('daily-list');
+            const emptyEl = document.getElementById('daily-list-empty');
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+            } else {
+                emptyEl.classList.add('hidden');
+                listEl.innerHTML = filtered.map(item => {
+                    const c = getMemberColor(item.payer);
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-200 transition-all animate-fade-in">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold border flex-shrink-0 ${c.soft}">${escapeHtml(item.payer)}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.note)}</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">${formatThaiDate(item.date)}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="text-sm sm:text-base font-bold text-slate-800 whitespace-nowrap">${formatMoney(item.amount)} ฿</span>
+                                <button type="button" onclick="deleteDailyItem('${item.id}')" title="ลบรายการ"
+                                    class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderDailyChart(memberTotals) {
+            const labels = Object.keys(memberTotals);
+            const data = Object.values(memberTotals);
+            const colors = labels.map(name => getMemberColor(name).hex);
+            const ctx = document.getElementById('dailyComparisonChart').getContext('2d');
+            if (dailyChartInstance) dailyChartInstance.destroy();
+
+            dailyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'ยอดจ่าย (บาท)',
+                        data,
+                        backgroundColor: colors,
+                        borderRadius: 10,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: c => ` ${formatMoney(c.parsed.y)} บาท`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 12 } } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Prompt', size: 11 },
+                                callback: v => Number(v).toLocaleString('th-TH')
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Tab 2: Trips & Settlement Confirmation ---
+        function setSplitMode(mode) {
+            currentSplitMode = mode;
+            const btnEq = document.getElementById('split-mode-equal');
+            const btnSg = document.getElementById('split-mode-single');
+            const boxEq = document.getElementById('participants-equal-box');
+            const boxSg = document.getElementById('participants-single-box');
+
+            if (mode === 'equal') {
+                btnEq.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition-all';
+                btnSg.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+                boxEq.classList.remove('hidden');
+                boxSg.classList.add('hidden');
+            } else {
+                btnSg.className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition-all';
+                btnEq.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all';
+                boxSg.classList.remove('hidden');
+                boxEq.classList.add('hidden');
+            }
+        }
+
         function setSettlementFilter(mode) {
             settlementFilter = mode;
             const btnPending = document.getElementById('settlement-filter-pending');
             const btnSettled = document.getElementById('settlement-filter-settled');
             if (mode === 'pending') {
-                btnPending.className = 'px-2.5 py-0.5 rounded-full font-semibold bg-white text-sky-900';
-                btnSettled.className = 'px-2.5 py-0.5 rounded-full font-medium text-sky-100 hover:bg-white/10';
+                btnPending.className = 'px-2.5 py-1 rounded-full font-semibold bg-white text-sky-900 transition-colors';
+                btnSettled.className = 'px-2.5 py-1 rounded-full font-medium text-sky-100 hover:bg-white/10 transition-colors';
             } else {
-                btnSettled.className = 'px-2.5 py-0.5 rounded-full font-semibold bg-white text-sky-900';
-                btnPending.className = 'px-2.5 py-0.5 rounded-full font-medium text-sky-100 hover:bg-white/10';
+                btnSettled.className = 'px-2.5 py-1 rounded-full font-semibold bg-white text-sky-900 transition-colors';
+                btnPending.className = 'px-2.5 py-1 rounded-full font-medium text-sky-100 hover:bg-white/10 transition-colors';
             }
             renderTripsTab();
         }
 
-        // Greedy Min-Cash-Flow Settlement Algorithm (retains balances until confirmed)
+        function getTripNames() {
+            const set = new Set();
+            state.trips.forEach(t => { if (t.tripName) set.add(t.tripName); });
+            if (currentTripName) set.add(currentTripName);
+            if (set.size === 0) set.add('ทริปทะเลบางแสน');
+            return Array.from(set);
+        }
+
+        function onSelectTrip() {
+            currentTripName = document.getElementById('trip-selector').value;
+            renderTripsTab();
+        }
+
+        function handleAddTripExpense(e) {
+            e.preventDefault();
+            const date = document.getElementById('trip-date').value || getTodayISO();
+            const payer = document.getElementById('trip-payer').value;
+            const item = document.getElementById('trip-item').value.trim();
+            const amount = parseFloat(document.getElementById('trip-amount').value);
+
+            if (!payer || !item || isNaN(amount) || amount <= 0) {
+                showToast('กรุณากรอกข้อมูลค่าใช้จ่ายให้ครบถ้วน');
+                return;
+            }
+
+            let participants = [];
+            if (currentSplitMode === 'equal') {
+                participants = Array.from(document.querySelectorAll('input[name="trip-participant"]:checked')).map(cb => cb.value);
+                if (participants.length === 0) {
+                    showToast('กรุณาเลือกผู้ร่วมหารอย่างน้อย 1 คน');
+                    return;
+                }
+            } else {
+                const target = document.getElementById('trip-single-target').value;
+                participants = target ? [target] : [payer];
+            }
+
+            const newItem = {
+                id: 'gtr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                tripName: currentTripName,
+                date,
+                payer,
+                item,
+                amount,
+                splitType: currentSplitMode,
+                participants
+            };
+
+            state.trips.unshift(newItem);
+            saveData();
+            document.getElementById('trip-item').value = '';
+            document.getElementById('trip-amount').value = '';
+            renderTripsTab();
+
+            if (getApiUrl()) {
+                postToSheets({ sheet: 'Trips', ...newItem });
+            }
+            showToast(`บันทึกรายการใน "${currentTripName}" แล้ว`);
+        }
+
+        function deleteTripExpense(id) {
+            state.trips = state.trips.filter(t => t.id !== id);
+            saveData();
+            renderTripsTab();
+            if (getApiUrl()) {
+                postToSheets({ sheet: 'Trips', action: 'delete', id });
+            }
+            showToast('ลบรายการในทริปแล้ว');
+        }
+
         function calculateGroupSettlement(tripItems, confirmedSettlements) {
             const balances = {};
             const paid = {};
@@ -252,7 +1424,7 @@
                 });
             });
 
-            // Apply only explicitly confirmed payments so balances remain pending until confirmed
+            // Only subtract payments that have been explicitly confirmed
             confirmedSettlements.forEach(s => {
                 if (s.status === 'reversed') return;
                 const amt = Number(s.amount || 0);
@@ -271,18 +1443,19 @@
             creditors.sort((a, b) => b.amount - a.amount);
 
             const transfers = [];
-            let i = 0, j = 0;
+            let i = 0;
+            let j = 0;
             while (i < debtors.length && j < creditors.length) {
-                const transferAmt = Math.min(debtors[i].amount, creditors[j].amount);
-                if (transferAmt > 0.01) {
+                const amt = Math.min(debtors[i].amount, creditors[j].amount);
+                if (amt > 0.01) {
                     transfers.push({
                         from: debtors[i].person,
                         to: creditors[j].person,
-                        amount: transferAmt
+                        amount: amt
                     });
                 }
-                debtors[i].amount -= transferAmt;
-                creditors[j].amount -= transferAmt;
+                debtors[i].amount -= amt;
+                creditors[j].amount -= amt;
                 if (debtors[i].amount <= 0.01) i++;
                 if (creditors[j].amount <= 0.01) j++;
             }
@@ -311,32 +1484,13 @@
         }
 
         function reverseSettlementPayment(id) {
-            const target = state.settlements.find(s => s.id === id);
-            if (!target) return;
             state.settlements = state.settlements.filter(s => s.id !== id);
             saveData();
             renderTripsTab();
-
             if (getApiUrl()) {
                 postToSheets({ sheet: 'Settlements', action: 'delete', id });
             }
-            showToast('ย้อนกลับการยืนยันยอดแล้ว ยอดกลับมาค้างเคลียร์เหมือนเดิม');
-        }
-
-        function formatConfirmedTime(isoStr) {
-            try {
-                const d = new Date(isoStr);
-                if (isNaN(d.getTime())) return isoStr || '';
-                return d.toLocaleString('th-TH', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            } catch (_) {
-                return isoStr || '';
-            }
+            showToast('ย้อนกลับการยืนยันแล้ว ยอดกลับมาค้างเคลียร์ตามเดิม');
         }
 
         function renderTripsTab() {
@@ -355,7 +1509,7 @@
                 .sort((a, b) => new Date(b.confirmedAt) - new Date(a.confirmedAt));
 
             const totalTrip = tripItems.reduce((s, t) => s + Number(t.amount || 0), 0);
-            const settledTotal = tripSettlements.reduce((s, t) => s + Number(t.amount || 0), 0);
+            const settledTotal = tripSettlements.reduce((s, sItem) => s + Number(sItem.amount || 0), 0);
             document.getElementById('trip-grand-total').textContent = `${formatMoney(totalTrip)} ฿`;
             document.getElementById('trip-settled-total-pill').textContent = `สรุปแล้ว ${formatMoney(settledTotal)} ฿`;
 
@@ -365,18 +1519,18 @@
             const paidEntries = Object.entries(paid);
             paidBox.innerHTML = paidEntries.length > 0
                 ? paidEntries.map(([name, amt]) => {
-                    const color = getMemberColor(name);
-                    return `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${color.soft}">${escapeHtml(name)}: ${formatMoney(amt)} ฿</span>`;
+                    const c = getMemberColor(name);
+                    return `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${c.soft}">${escapeHtml(name)}: ${formatMoney(amt)} ฿</span>`;
                 }).join('')
                 : `<span class="text-xs text-slate-400">ยังไม่มียอดจ่ายในทริปนี้</span>`;
 
-            const statusTextEl = document.getElementById('trip-settlement-status-text');
+            const statusEl = document.getElementById('trip-settlement-status-text');
             if (transfers.length > 0) {
-                statusTextEl.textContent = `ค้างยืนยัน ${transfers.length} รายการ — ยอดจะไม่หายจนกว่าจะกด "ยืนยันว่าจ่ายแล้ว"`;
+                statusEl.textContent = `ค้างยืนยัน ${transfers.length} รายการ — ยอดจะค้างจนกว่าจะกดยืนยันว่า "จ่ายแล้ว"`;
             } else if (tripSettlements.length > 0) {
-                statusTextEl.textContent = `ยืนยันครบทุกยอดแล้ว (${tripSettlements.length} รายการสรุปแล้ว)`;
+                statusEl.textContent = `ยืนยันการจ่ายเงินครบแล้ว (${tripSettlements.length} รายการ)`;
             } else {
-                statusTextEl.textContent = `สถานะ: ยอดจะค้างอยู่จนกว่าจะกดยืนยันว่า "จ่ายแล้ว"`;
+                statusEl.textContent = 'ยอดค้างจะแสดงอยู่จนกว่าจะกดยืนยันว่า "จ่ายแล้ว"';
             }
 
             const settleEl = document.getElementById('trip-settlement-list');
@@ -390,20 +1544,26 @@
                         </div>
                     `;
                 } else {
-                    settleEl.innerHTML = transfers.map(tr => `
+                    settleEl.innerHTML = transfers.map((tr, idx) => `
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/10 hover:bg-white/15 transition-colors rounded-xl px-4 py-3 border border-white/10">
                             <div class="flex flex-wrap items-center gap-2 text-sm font-semibold min-w-0">
                                 <span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/20 truncate">${escapeHtml(tr.from)}</span>
-                                <span class="text-sky-300 text-xs">ต้องโอนให้ →</span>
+                                <span class="text-sky-200 text-xs">ต้องโอนให้ →</span>
                                 <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/20 truncate">${escapeHtml(tr.to)}</span>
-                                <span class="text-base font-bold text-amber-300 whitespace-nowrap ml-auto sm:ml-1">${formatMoney(tr.amount)} ฿</span>
+                                <span class="text-base font-bold text-amber-300 whitespace-nowrap sm:ml-1">${formatMoney(tr.amount)} ฿</span>
                             </div>
-                            <button type="button" onclick="confirmSettlementPayment('${escapeHtml(tr.from)}', '${escapeHtml(tr.to)}', ${tr.amount})"
-                                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-400 text-slate-950 hover:bg-emerald-300 active:scale-[0.98] transition-all whitespace-nowrap shadow-sm">
+                            <button type="button" data-idx="${idx}" class="confirm-settlement-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition-all whitespace-nowrap shadow-sm">
                                 ✓ ยืนยันว่าจ่ายแล้ว
                             </button>
                         </div>
                     `).join('');
+
+                    settleEl.querySelectorAll('.confirm-settlement-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const t = transfers[Number(btn.dataset.idx)];
+                            if (t) confirmSettlementPayment(t.from, t.to, t.amount);
+                        });
+                    });
                 }
             } else {
                 document.getElementById('settlement-count-badge').textContent = `${tripSettlements.length} รายการสรุปแล้ว`;
@@ -411,7 +1571,7 @@
                     settleEl.innerHTML = `
                         <div class="bg-white/10 rounded-xl p-4 text-center">
                             <p class="text-sm font-semibold text-sky-100">ยังไม่มีรายการที่กดยืนยันว่าจ่ายแล้ว</p>
-                            <p class="text-xs text-sky-200/80 mt-0.5">สลับไปที่ "ยังไม่เคลียร์" เพื่อกดยืนยันการโอน</p>
+                            <p class="text-xs text-sky-200/80 mt-0.5">สลับไปที่แท็บ "ยังไม่เคลียร์" เพื่อกดยืนยัน</p>
                         </div>
                     `;
                 } else {
@@ -419,9 +1579,9 @@
                         <div class="flex items-center justify-between gap-2 bg-emerald-500/15 rounded-xl px-4 py-3 border border-emerald-300/25">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                                    <span class="text-white">${escapeHtml(s.from)}</span>
+                                    <span>${escapeHtml(s.from)}</span>
                                     <span class="text-emerald-300 text-xs">จ่ายให้ →</span>
-                                    <span class="text-white">${escapeHtml(s.to)}</span>
+                                    <span>${escapeHtml(s.to)}</span>
                                 </div>
                                 <p class="text-[11px] text-emerald-200/80 mt-0.5">ยืนยันเมื่อ ${escapeHtml(formatConfirmedTime(s.confirmedAt))}</p>
                             </div>
@@ -431,7 +1591,7 @@
                 }
             }
 
-            // Settlement History Section
+            // Confirmed Payments History
             document.getElementById('settlement-history-count').textContent = tripSettlements.length;
             const histEl = document.getElementById('settlement-history-list');
             const histEmpty = document.getElementById('settlement-history-empty');
@@ -443,7 +1603,7 @@
                 histEl.innerHTML = tripSettlements.map(s => `
                     <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-emerald-100 bg-emerald-50/40 animate-fade-in">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 flex-shrink-0">สรุปแล้ว</span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 flex-shrink-0">เคลียร์แล้ว</span>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(s.from)} → ${escapeHtml(s.to)}</p>
                                 <p class="text-xs text-slate-500">ยืนยันเมื่อ ${escapeHtml(formatConfirmedTime(s.confirmedAt))}</p>
@@ -451,7 +1611,7 @@
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0">
                             <span class="text-sm font-bold text-emerald-700 whitespace-nowrap">${formatMoney(s.amount)} ฿</span>
-                            <button type="button" onclick="reverseSettlementPayment('${s.id}')" title="ย้อนกลับการยืนยัน"
+                            <button type="button" onclick="reverseSettlementPayment('${s.id}')"
                                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-100 transition-colors">
                                 ย้อนกลับ
                             </button>
@@ -461,16 +1621,76 @@
             }
 
             // Trip Items List
-<!-- ... existing code ... -->
-        // --- Init ---
+            document.getElementById('trip-history-count').textContent = tripItems.length;
+            const listEl = document.getElementById('trip-list');
+            const emptyEl = document.getElementById('trip-list-empty');
+            if (tripItems.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+            } else {
+                emptyEl.classList.add('hidden');
+                listEl.innerHTML = tripItems.map(t => {
+                    const c = getMemberColor(t.payer);
+                    const pText = t.splitType === 'single'
+                        ? `จ่ายแทน ${escapeHtml((t.participants || [])[0] || '')}`
+                        : `หารเท่ากัน (${(t.participants || []).map(escapeHtml).join(', ')})`;
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-200 transition-all animate-fade-in">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold border flex-shrink-0 ${c.soft}">${escapeHtml(t.payer)}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(t.item)}</p>
+                                    <div class="flex flex-wrap items-center gap-x-2 text-xs text-slate-400 mt-0.5">
+                                        <span class="text-slate-500 font-medium">${pText}</span>
+                                        <span>•</span>
+                                        <span>${formatThaiDate(t.date)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="text-sm sm:text-base font-bold text-slate-800 whitespace-nowrap">${formatMoney(t.amount)} ฿</span>
+                                <button type="button" onclick="deleteTripExpense('${t.id}')" title="ลบรายการ"
+                                    class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderAll() {
+            renderMembersUI();
+            renderDailyTab();
+            renderTripsTab();
+        }
+
+        // --- App Initialization ---
         document.addEventListener('DOMContentLoaded', () => {
-            applyConfigFromQueryParams();
+            applyConfigFromUrl();
             document.getElementById('daily-date').value = getTodayISO();
             document.getElementById('trip-date').value = getTodayISO();
             document.getElementById('daily-month-filter').value = getCurrentMonthISO();
 
+            document.getElementById('add-member-form').addEventListener('submit', handleAddMember);
             document.getElementById('daily-form').addEventListener('submit', handleAddDaily);
             document.getElementById('trip-form').addEventListener('submit', handleAddTripExpense);
+
+            document.getElementById('sheets-api-url-input').addEventListener('input', updateShareConfigLinkInput);
+            document.getElementById('sheets-api-token-input').addEventListener('input', updateShareConfigLinkInput);
+
+            document.getElementById('new-trip-modal').addEventListener('click', e => {
+                if (e.target.id === 'new-trip-modal') closeNewTripModal();
+            });
+            document.getElementById('clear-modal').addEventListener('click', e => {
+                if (e.target.id === 'clear-modal') closeClearModal();
+            });
+            document.getElementById('sheets-modal').addEventListener('click', e => {
+                if (e.target.id === 'sheets-modal') closeSheetsModal();
+            });
 
             loadData();
             renderAll();
@@ -481,4 +1701,6 @@
                 updateSyncStatus('offline');
             }
         });
-<!-- ... existing code ... -->
+    </script>
+</body>
+</html>
